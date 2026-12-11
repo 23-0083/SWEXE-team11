@@ -19,16 +19,16 @@ class TimecardWorkflowTest < ActionDispatch::IntegrationTest
       assert_no_difference "Timecard.count" do
         punch("clock_in", camera_consent: "1", photo_data: @photo)
       end
-      travel 1.hour
+      travel_to Time.zone.local(2026, 12, 11, 10, 0)
       punch("break_start", break_minutes: 15)
       assert card.reload.on_break?
-      travel 5.minutes
+      travel_to Time.zone.local(2026, 12, 11, 10, 5)
       punch("break_end")
       assert_not card.reload.on_break?
       assert_equal 5, card.break_minutes
       punch("clock_out")
       assert_nil card.reload.clock_out
-      travel 55.minutes
+      travel_to Time.zone.local(2026, 12, 11, 11, 0)
       punch("clock_out", camera_consent: "1", photo_data: @photo)
       assert card.reload.clock_out_photo.attached?
       assert_equal 115, card.work_minutes
@@ -67,7 +67,7 @@ class TimecardWorkflowTest < ActionDispatch::IntegrationTest
       punch("clock_in", camera_consent: "1", photo_data: @photo)
       card = @employee.timecards.find_by!(work_date: Date.current)
       punch("break_start", break_minutes: 15)
-      travel 20.minutes
+      travel_to Time.zone.local(2026, 12, 11, 10, 20)
       get punch_status_path
       assert_response :success
       assert_not card.reload.on_break?
