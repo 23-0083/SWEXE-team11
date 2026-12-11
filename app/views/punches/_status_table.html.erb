@@ -1,5 +1,5 @@
 
-<div style="overflow-x: auto;">
+<div class="gym-table-wrap">
 
   <table border="1"
          cellpadding="12"
@@ -36,17 +36,16 @@
 
           <td>
             <% if card.clock_out.present? %>
-              退勤済
+              <span class="gym-status gym-finished">退勤済</span>
 
             <% elsif card.on_break? %>
-              休憩中
-              （〜<%= card.break_until.strftime("%H:%M") %>）
+              <span class="gym-status gym-break">休憩中（〜<%= card.break_until.strftime("%H:%M") %>）</span>
 
             <% elsif card.clock_in.present? %>
-              勤務中
+              <span class="gym-status gym-working">勤務中</span>
 
             <% else %>
-              未出勤
+              <span class="gym-status gym-finished">未出勤</span>
             <% end %>
           </td>
 
