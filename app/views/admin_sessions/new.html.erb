@@ -1,0 +1,15 @@
+<h1>管理者ログイン</h1>
+
+<% if flash[:alert] %>
+  <p style="color: red;"><%= flash[:alert] %></p>
+<% end %>
+
+<%= form_with url: admin_login_path, local: true do |f| %>
+  <p>
+    <%= f.label :passcode, "管理者パスコード" %>
+    <%= f.password_field :passcode, required: true %>
+  </p>
+  <%= f.submit "ログイン" %>
+<% end %>
+
+<p><%= link_to "打刻画面に戻る", root_path %></p>

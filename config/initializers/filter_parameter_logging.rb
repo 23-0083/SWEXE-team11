@@ -13,3 +13,4 @@ Rails.application.config.filter_parameters += [
   :pin,
   :photo_data
 ]
+Rails.application.config.filter_parameters += [:passcode]

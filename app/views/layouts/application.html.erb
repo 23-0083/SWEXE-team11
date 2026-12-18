@@ -24,6 +24,16 @@
   </head>
 
   <body>
+    <nav style="display:flex; gap:16px; align-items:center; padding:12px;">
+      <%= link_to "打刻画面", root_path %>
+      <%= link_to "勤務履歴", timecards_path %>
+      <% if session[:admin_logged_in] == true %>
+        <span>管理者ログイン中</span>
+        <%= button_to "ログアウト", admin_logout_path, method: :delete %>
+      <% else %>
+        <%= link_to "管理者ログイン", admin_login_path %>
+      <% end %>
+    </nav>
     <%= yield %>
   </body>
 </html>
