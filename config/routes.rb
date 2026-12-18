@@ -3,6 +3,9 @@ Rails.application.routes.draw do
 
   # 打刻画面
   root "punches#index"
+  get "/admin/login", to: "admin_sessions#new", as: :admin_login
+  post "/admin/login", to: "admin_sessions#create"
+  delete "/admin/logout", to: "admin_sessions#destroy", as: :admin_logout
 
   # 出勤・退勤・休憩
   post "/punch",
