@@ -30,5 +30,7 @@ Rails.application.routes.draw do
 
   # スタッフ管理・管理者ログインは別担当
   # 既に実装されているルートがあれば残す
-
+get "/timecards/:id/photos/:kind",
+    to: "photos#show",
+    as: :timecard_photo
 end
