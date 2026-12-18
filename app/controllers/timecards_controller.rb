@@ -5,10 +5,14 @@ class TimecardsController < ApplicationController
   before_action :require_admin, only: [:update, :destroy]
 
   def index
-    @month = params[:month].to_s.match?(/\A\d{4}-(0[1-9]|1[0-2])\z/) ?
-      params[:month] : Date.current.strftime("%Y-%m")
+    @month = if params[:month].to_s.match?(/\A\d{4}-(0[1-9]|1[0-2])\z/)
+      params[:month]
+    else
+      Date.current.strftime("%Y-%m")
+    end
 
     start_date = Date.strptime(@month, "%Y-%m")
+
     @employees = Employee.order(:employee_code)
     @employee_id = params[:employee_id].to_s
 
@@ -20,14 +24,18 @@ class TimecardsController < ApplicationController
       @timecards = @timecards.where(employee_id: @employee_id)
     end
 
-    @total_minutes = @timecards.sum { |card| card.work_minutes.to_i }
+    @total_minutes = @timecards.sum do |card|
+      card.work_minutes.to_i
+    end
 
     respond_to do |format|
       format.html
+
       format.csv do
-        send_data generate_csv(@timecards),
+        send_data "\uFEFF" + generate_csv(@timecards),
                   filename: "timecards-#{@month}.csv",
-                  type: "text/csv; charset=utf-8"
+                  type: "text/csv; charset=utf-8",
+                  disposition: "attachment"
       end
     end
   end
@@ -36,7 +44,8 @@ class TimecardsController < ApplicationController
     card = Timecard.find(params[:id])
 
     if card.update(timecard_params)
-      redirect_to timecards_path, notice: "勤務履歴を更新しました"
+      redirect_to timecards_path,
+                  notice: "勤務履歴を更新しました"
     else
       redirect_to timecards_path,
                   alert: card.errors.full_messages.join(", ")
@@ -47,7 +56,8 @@ class TimecardsController < ApplicationController
     card = Timecard.find(params[:id])
     card.destroy!
 
-    redirect_to timecards_path, notice: "勤務履歴を削除しました"
+    redirect_to timecards_path,
+                notice: "勤務履歴を削除しました"
   end
 
   private
@@ -61,14 +71,29 @@ class TimecardsController < ApplicationController
 
   def timecard_params
     params.require(:timecard).permit(
-      :clock_in, :clock_out, :break_minutes, :note
+      :clock_in,
+      :clock_out,
+      :break_minutes,
+      :note
     )
   end
 
   def generate_csv(timecards)
-    CSV.generate(encoding: "UTF-8", force_quotes: true) do |csv|
-      csv << ["日付", "ID", "氏名", "出勤", "退勤",
-              "休憩(分)", "勤務時間(分)", "備考"]
+    CSV.generate(
+      encoding: "UTF-8",
+      force_quotes: true
+    ) do |csv|
+
+      csv << [
+        "日付",
+        "ID",
+        "氏名",
+        "出勤",
+        "退勤",
+        "休憩(分)",
+        "勤務時間(分)",
+        "備考"
+      ]
 
       timecards.each do |card|
         csv << [
