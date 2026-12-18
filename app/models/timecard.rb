@@ -2,6 +2,10 @@
 class Timecard < ApplicationRecord
   belongs_to :employee
 
+  # 出勤時・退勤時の撮影画像
+  has_one_attached :clock_in_photo
+  has_one_attached :clock_out_photo
+
   validates :work_date, presence: true
   validates :work_date, uniqueness: { scope: :employee_id }
   validates :break_minutes,
@@ -17,11 +21,7 @@ class Timecard < ApplicationRecord
     return false unless on_break?
 
     finished_at = [now, break_until].min
-
-    elapsed_seconds = [
-      finished_at - break_started_at, 0
-    ].max
-
+    elapsed_seconds = [finished_at - break_started_at, 0].max
     minutes = (elapsed_seconds / 60.0).ceil
 
     update!(
@@ -33,7 +33,7 @@ class Timecard < ApplicationRecord
     true
   end
 
-  # 勤務時間を分単位で計算
+  # 実際の勤務時間を計算
   def work_minutes
     return nil if clock_in.blank? || clock_out.blank?
 

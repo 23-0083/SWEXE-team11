@@ -9,15 +9,11 @@
   </nav>
 
   <% if notice.present? %>
-    <p style="color: green;">
-      <%= notice %>
-    </p>
+    <p style="color: green;"><%= notice %></p>
   <% end %>
 
   <% if alert.present? %>
-    <p style="color: red;">
-      <%= alert %>
-    </p>
+    <p style="color: red;"><%= alert %></p>
   <% end %>
 
   <h2>出勤・退勤打刻</h2>
@@ -31,9 +27,15 @@
 
     <%= form_with url: punch_path,
                   method: :post,
-                  local: true do %>
+                  local: true,
+                  id: "punch-form",
+                  data: { turbo: false } do %>
+
+      <%= hidden_field_tag :photo_data, "",
+          id: "photo-data" %>
 
       <div style="margin-bottom: 20px;">
+
         <label for="employee_code">スタッフID</label>
         <br>
 
@@ -43,9 +45,11 @@
             required: true,
             autocomplete: "off",
             style: "padding: 10px; width: 250px; max-width: 90%;" %>
+
       </div>
 
       <div style="margin-bottom: 20px;">
+
         <label for="pin">PINコード</label>
         <br>
 
@@ -54,6 +58,87 @@
             required: true,
             autocomplete: "off",
             style: "padding: 10px; width: 250px; max-width: 90%;" %>
+
+      </div>
+
+      <h3>本人確認カメラ（出勤・退勤時必須）</h3>
+
+      <div style="
+        background: #f5f5f5;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+      ">
+
+        <p>
+          代理打刻防止のため、出勤・退勤時に
+          本人確認用の写真を撮影・保存します。
+        </p>
+
+        <p style="color: red;">
+          出勤・退勤にはカメラ撮影が必要です。
+          休憩時には撮影しません。
+        </p>
+
+        <p>
+          撮影できない場合や同意できない場合は、
+          管理者に連絡してください。
+        </p>
+
+        <label>
+          <input
+            type="checkbox"
+            id="camera-consent"
+            name="camera_consent"
+            value="1">
+          写真の撮影・保存に同意する
+        </label>
+
+        <div style="margin-top: 15px;">
+
+          <video
+            id="camera-preview"
+            autoplay
+            playsinline
+            muted
+            style="
+              width: 320px;
+              max-width: 100%;
+              background: #222;
+              border-radius: 8px;
+              transform: scaleX(-1);
+            ">
+          </video>
+
+        </div>
+
+        <canvas
+          id="camera-canvas"
+          style="display: none;">
+        </canvas>
+
+        <div style="margin-top: 15px;">
+
+          <button
+            type="button"
+            id="camera-start"
+            style="padding: 10px 20px; cursor: pointer;">
+            カメラを起動
+          </button>
+
+          <button
+            type="button"
+            id="camera-stop"
+            style="padding: 10px 20px; cursor: pointer;">
+            カメラを停止
+          </button>
+
+        </div>
+
+        <p id="camera-message">
+          カメラは停止しています
+        </p>
+
       </div>
 
       <div style="margin-bottom: 20px;">
@@ -136,17 +221,216 @@
 </div>
 
 <script>
-  function startPunchStatusRefresh() {
-    // 古いタイマーがあれば停止
+  (() => {
+    const form = document.getElementById("punch-form");
+    const video = document.getElementById("camera-preview");
+    const canvas = document.getElementById("camera-canvas");
+    const photoData = document.getElementById("photo-data");
+    const consent = document.getElementById("camera-consent");
+    const message = document.getElementById("camera-message");
+
+    const startButton =
+      document.getElementById("camera-start");
+
+    const stopButton =
+      document.getElementById("camera-stop");
+
+    let cameraStream = null;
+    let cameraRequestId = 0;
+
+    function showError(text) {
+      message.textContent = text;
+      message.style.color = "red";
+    }
+
+    // カメラ停止
+    function stopCamera() {
+      cameraRequestId++;
+
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => {
+          track.stop();
+        });
+
+        cameraStream = null;
+      }
+
+      video.srcObject = null;
+      message.textContent = "カメラは停止しています";
+      message.style.color = "#555";
+    }
+
+    // カメラ起動
+    async function startCamera() {
+      if (!consent.checked) {
+        showError("写真の撮影・保存に同意してください");
+        return;
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showError("この環境ではカメラを使用できません");
+        return;
+      }
+
+      stopCamera();
+
+      const requestId = cameraRequestId;
+
+      try {
+        const stream =
+          await navigator.mediaDevices.getUserMedia({
+            video: {
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              facingMode: "user"
+            },
+            audio: false
+          });
+
+        if (
+          requestId !== cameraRequestId ||
+          !consent.checked ||
+          !video.isConnected
+        ) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        cameraStream = stream;
+        video.srcObject = cameraStream;
+
+        await video.play();
+
+        message.textContent =
+          "カメラ起動中：出勤・退勤が可能です";
+
+        message.style.color = "green";
+
+      } catch (error) {
+        if (requestId !== cameraRequestId) return;
+
+        stopCamera();
+
+        showError(
+          "カメラを起動できませんでした：" + error.message
+        );
+      }
+    }
+
+    // 写真撮影
+    function capturePhoto() {
+      if (!consent.checked || !cameraStream) {
+        return "";
+      }
+
+      const active = cameraStream
+        .getVideoTracks()
+        .some(track => track.readyState === "live");
+
+      if (!active) return "";
+
+      if (
+        video.readyState < 2 ||
+        video.videoWidth === 0 ||
+        video.videoHeight === 0
+      ) {
+        return "";
+      }
+
+      const scale = Math.min(
+        640 / video.videoWidth,
+        480 / video.videoHeight,
+        1
+      );
+
+      canvas.width = Math.round(
+        video.videoWidth * scale
+      );
+
+      canvas.height = Math.round(
+        video.videoHeight * scale
+      );
+
+      const context = canvas.getContext("2d");
+
+      context.drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+      return canvas.toDataURL("image/jpeg", 0.8);
+    }
+
+    startButton.addEventListener("click", startCamera);
+    stopButton.addEventListener("click", stopCamera);
+
+    consent.addEventListener("change", () => {
+      if (!consent.checked) {
+        stopCamera();
+        photoData.value = "";
+      }
+    });
+
+    // カメラなしの出勤・退勤を禁止
+    form.addEventListener("submit", event => {
+      const actionType = event.submitter?.value;
+
+      photoData.value = "";
+
+      if (
+        actionType === "clock_in" ||
+        actionType === "clock_out"
+      ) {
+        if (!consent.checked) {
+          event.preventDefault();
+
+          showError(
+            "写真の撮影・保存に同意してください"
+          );
+
+          return;
+        }
+
+        if (!cameraStream) {
+          event.preventDefault();
+
+          showError(
+            "出勤・退勤するにはカメラを起動してください"
+          );
+
+          return;
+        }
+
+        try {
+          photoData.value = capturePhoto();
+        } catch (error) {
+          photoData.value = "";
+        }
+
+        if (!photoData.value) {
+          event.preventDefault();
+
+          showError(
+            "写真を撮影できませんでした。カメラを確認してください"
+          );
+
+          return;
+        }
+      }
+
+      stopCamera();
+    });
+
+    // 勤務状況の自動更新
     if (window.punchRefreshTimer) {
       clearInterval(window.punchRefreshTimer);
     }
 
-    // 30秒ごとに勤務状況だけ更新
     window.punchRefreshTimer = setInterval(async () => {
-      if (document.visibilityState !== "visible") {
-        return;
-      }
+      if (document.visibilityState !== "visible") return;
 
       try {
         const response = await fetch("/punch/status", {
@@ -158,12 +442,12 @@
           cache: "no-store"
         });
 
-        if (!response.ok) {
-          return;
-        }
+        if (!response.ok) return;
 
         const html = await response.text();
-        const container = document.getElementById("punch-status");
+
+        const container =
+          document.getElementById("punch-status");
 
         if (container) {
           container.innerHTML = html;
@@ -171,20 +455,39 @@
 
       } catch (error) {
         console.error(
-          "勤務状況の自動更新に失敗しました",
+          "勤務状況の更新に失敗しました",
           error
         );
       }
     }, 30000);
-  }
 
-  startPunchStatusRefresh();
+    // ページ移動時の終了処理
+    function cleanup() {
+      stopCamera();
+      photoData.value = "";
 
-  // Turboによるページ移動時のタイマー重複を防止
-  document.addEventListener("turbo:before-cache", () => {
-    if (window.punchRefreshTimer) {
-      clearInterval(window.punchRefreshTimer);
-      window.punchRefreshTimer = null;
+      if (window.punchRefreshTimer) {
+        clearInterval(window.punchRefreshTimer);
+        window.punchRefreshTimer = null;
+      }
     }
-  });
+
+    document.addEventListener(
+      "turbo:before-cache",
+      cleanup,
+      { once: true }
+    );
+
+    document.addEventListener(
+      "turbo:before-render",
+      cleanup,
+      { once: true }
+    );
+
+    window.addEventListener(
+      "pagehide",
+      cleanup,
+      { once: true }
+    );
+  })();
 </script>
