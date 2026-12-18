@@ -1,0 +1,44 @@
+/* Scoped to the punch and timecard screens. */
+.gym-screen {
+  color: #172b49;
+  background: #f4f7fb;
+  border: 1px solid #dce5ef;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+.gym-screen *, .gym-screen *::before, .gym-screen *::after { box-sizing: border-box; }
+.gym-screen h1 { font-size: clamp(22px, 4vw, 30px); margin: 0 0 16px; }
+.gym-screen h2 { font-size: 21px; margin: 24px 0 12px; }
+.gym-screen h3 { font-size: 17px; }
+.gym-screen nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #172b49; padding: 12px 16px; border-radius: 10px; color: white; }
+.gym-screen nav a { color: white; text-decoration: none; padding: 8px 12px; border-radius: 6px; }
+.gym-screen nav a[aria-current="page"] { background: #34557c; font-weight: bold; }
+.gym-screen .gym-panel { background: white; border: 1px solid #dce5ef; border-radius: 12px; padding: clamp(14px, 3vw, 24px); }
+.gym-screen input:not([type=checkbox]):not([type=hidden]):not([type=submit]), .gym-screen select, .gym-screen textarea {
+  font: inherit; color: #172b49; background: white; border: 1px solid #a8b8cb; border-radius: 8px; padding: 10px; max-width: 100%;
+}
+.gym-screen button, .gym-screen input[type=submit], .gym-screen .gym-button { font: inherit; font-weight: 600; border-radius: 8px; min-height: 44px; padding: 10px 18px; cursor: pointer; display: inline-block; }
+.gym-screen input[type=submit] { background: #172b49; color: white; border: 0; }
+.gym-screen :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.gym-screen .gym-actions, .gym-screen .gym-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.gym-screen .gym-actions button { flex: 1 1 140px; }
+.gym-screen .gym-table-wrap { overflow-x: auto; background: white; border: 1px solid #dce5ef; border-radius: 12px; }
+.gym-screen table { width: 100%; border-collapse: collapse; min-width: 650px; text-align: center; border: 0; }
+.gym-screen th, .gym-screen td { padding: 12px; border: 0; border-bottom: 1px solid #e2e8f0; }
+.gym-screen thead { background: #172b49 !important; color: white; }
+.gym-screen tbody tr:nth-child(even) { background: #f5f8fc; }
+.gym-screen .gym-status { display: inline-block; border-radius: 20px; padding: 4px 12px; font-size: 13px; font-weight: bold; white-space: nowrap; }
+.gym-screen .gym-working { background: #dcfce7; color: #166534; }
+.gym-screen .gym-break { background: #ffedd5; color: #9a3412; }
+.gym-screen .gym-finished { background: #e2e8f0; color: #334155; }
+.gym-screen .gym-total { background: #e3edf9; padding: 16px; border-radius: 10px; }
+.gym-screen .gym-notice, .gym-screen .gym-alert { padding: 12px; border-radius: 8px; }
+.gym-screen .gym-notice { background: #dcfce7; color: #166534; }
+.gym-screen .gym-alert { background: #fee2e2; color: #991b1b; }
+@media (max-width: 600px) {
+  .gym-screen { margin: 12px auto !important; }
+  .gym-screen .gym-filters { align-items: stretch; flex-direction: column; }
+  .gym-screen .gym-actions button { flex-basis: 100%; }
+}

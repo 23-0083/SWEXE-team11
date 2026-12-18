@@ -1,24 +1,24 @@
 
-<div style="max-width: 1000px; margin: 35px auto; padding: 0 15px; font-family: sans-serif;">
+<div class="gym-screen" style="max-width: 1000px; margin: 35px auto; font-family: sans-serif;">
 
   <h1>スポーツジム勤務タイムカード</h1>
 
   <nav style="margin-bottom: 25px;">
-    <%= link_to "打刻", root_path %> |
+    <%= link_to "打刻", root_path, aria: { current: "page" } %>
     <%= link_to "勤務履歴", timecards_path %>
   </nav>
 
   <% if notice.present? %>
-    <p style="color: green;"><%= notice %></p>
+    <p class="gym-notice" role="status"><%= notice %></p>
   <% end %>
 
   <% if alert.present? %>
-    <p style="color: red;"><%= alert %></p>
+    <p class="gym-alert" role="alert"><%= alert %></p>
   <% end %>
 
   <h2>出勤・退勤打刻</h2>
 
-  <div style="
+  <div class="gym-panel" style="
     border: 1px solid #ddd;
     border-radius: 10px;
     padding: 25px;
@@ -135,13 +135,13 @@
 
         </div>
 
-        <p id="camera-message">
+        <p id="camera-message" aria-live="polite">
           カメラは停止しています
         </p>
 
       </div>
 
-      <div style="margin-bottom: 20px;">
+      <div class="gym-actions" style="margin-bottom: 20px;">
 
         <%= button_tag "出勤",
             type: "submit",
@@ -171,7 +171,7 @@
 
       <h3>休憩</h3>
 
-      <div style="margin-bottom: 15px;">
+      <div class="gym-actions" style="margin-bottom: 15px;">
 
         <%= select_tag :break_minutes,
             options_for_select(
